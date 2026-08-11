@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#10170d" />
+  <title>WILD TEMPLE — Three.js Adventure</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <style>
+    :root{--leaf:#91b95b;--moss:#52773d;--gold:#e7b85d;--ember:#ff7a2d;--stone:#252820;--ink:#090c08;--panel:rgba(18,24,15,.78)}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#0a0e09;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:#f5f1df}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none;z-index:5}.topbar{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:18px}
+    .glass{background:linear-gradient(180deg,rgba(26,34,21,.84),rgba(10,14,9,.7));border:1px solid rgba(213,193,135,.24);box-shadow:0 18px 60px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.05);backdrop-filter:blur(12px);border-radius:13px}
+    #stats{padding:12px 14px;min-width:240px} .row{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+    .meter{height:8px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;margin-top:8px;border:1px solid rgba(255,255,255,.06)}.meter>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#6e963e,#d9b85c);box-shadow:0 0 15px rgba(170,201,83,.35)}
+    #objectives{padding:12px 14px;min-width:280px;text-align:right;font-size:13px;line-height:1.65;color:#d7dccb}#objectives b{color:#efd788;letter-spacing:.14em}
+    #crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}#crosshair:before,#crosshair:after{content:"";position:absolute;background:#f0e4bd;box-shadow:0 0 8px rgba(231,184,93,.55)}#crosshair:before{width:18px;height:2px;left:0;top:8px}#crosshair:after{width:2px;height:18px;left:8px;top:0}
+    #prompt{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);padding:10px 14px;border-radius:8px;background:rgba(13,17,11,.86);border:1px solid rgba(231,184,93,.45);font-weight:900;letter-spacing:.06em;opacity:0;transition:.2s;white-space:nowrap}#prompt.show{opacity:1}.key{display:inline-grid;place-items:center;min-width:27px;height:27px;padding:0 7px;border-radius:5px;background:#e7d59b;color:#171b11;margin-right:7px;box-shadow:0 3px 0 #8b7544}
+    #bossHud{position:absolute;left:50%;top:28px;transform:translateX(-50%);width:min(680px,70vw);display:none;text-align:center}#bossHud h2{margin:0 0 8px;font-size:15px;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 18px #ff6b25;color:#f1cf82}#bossBar{height:14px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.09);border:1px solid rgba(231,184,93,.25)}#bossFill{height:100%;width:100%;background:linear-gradient(90deg,#8f2e19,#ef8f2f);box-shadow:0 0 24px rgba(239,143,47,.45)}
+    #toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-20px);opacity:0;padding:12px 18px;font-weight:900;border-radius:8px;background:rgba(12,16,10,.88);border:1px solid rgba(231,184,93,.25);transition:.25s;letter-spacing:.07em;text-align:center}#toast.show{opacity:1;transform:translate(-50%,0)}
+    #menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:linear-gradient(90deg,rgba(6,10,6,.88) 0%,rgba(6,10,6,.63) 42%,rgba(5,8,5,.35) 100%),radial-gradient(circle at 78% 32%,rgba(255,145,57,.20),transparent 18%),linear-gradient(180deg,#152014,#080b07 75%)}
+    #menu:before{content:"";position:absolute;inset:-8%;background:radial-gradient(ellipse at 75% 72%,rgba(67,103,41,.55),transparent 38%),radial-gradient(ellipse at 90% 18%,rgba(113,145,67,.25),transparent 28%),repeating-linear-gradient(112deg,transparent 0 80px,rgba(0,0,0,.08) 81px 83px);filter:blur(1px);transform:scale(1.08)}
+    #menu:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.38)),radial-gradient(circle at 76% 66%,transparent 0 17%,rgba(0,0,0,.26) 42%,rgba(0,0,0,.58) 100%);pointer-events:none}
+    .menuCard{position:relative;z-index:2;width:min(760px,92vw);margin-left:min(-18vw,-120px);padding:42px 42px 36px;border-radius:6px;background:linear-gradient(100deg,rgba(18,25,15,.92),rgba(18,25,15,.72) 68%,rgba(18,25,15,.22));border-left:4px solid #b89049;border-top:1px solid rgba(235,212,145,.20);border-bottom:1px solid rgba(235,212,145,.12);box-shadow:0 38px 120px rgba(0,0,0,.55)}
+    .menuCard:before{content:"";position:absolute;left:-4px;top:18px;bottom:18px;width:4px;background:linear-gradient(#e4bc66,#70532b,#e4bc66)}
+    .eyebrow{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#cfb267;font-weight:900}.chapter{display:inline-flex;align-items:center;gap:9px;margin-top:10px;font-size:12px;letter-spacing:.18em;color:#9fad8e;text-transform:uppercase}.chapter:before{content:"";width:36px;height:1px;background:#718354}
+    h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(48px,8vw,92px);line-height:.78;margin:18px 0 20px;letter-spacing:-.055em;text-transform:uppercase;text-shadow:0 8px 26px rgba(0,0,0,.45)}.grad{background:linear-gradient(180deg,#fff3ca 4%,#d4af60 58%,#756036 100%);-webkit-background-clip:text;color:transparent}
+    .lead{max-width:590px;color:#c8cebb;font-size:16px;line-height:1.7;margin-bottom:25px;text-shadow:0 2px 10px rgba(0,0,0,.38)}
+    .controls{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0 30px}.control{padding:11px 12px;border:1px solid rgba(222,198,128,.14);border-radius:5px;background:rgba(255,255,255,.025);font-size:11px;color:#aeb6a4}.control b{display:block;color:#e8d8a7;margin-bottom:4px;letter-spacing:.08em}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}.btn{pointer-events:auto;border:0;border-radius:5px;padding:14px 20px;font-weight:950;cursor:pointer;letter-spacing:.09em;text-transform:uppercase}.btnPrimary{background:linear-gradient(180deg,#d1a952,#9b7137);color:#15170f;border:1px solid #f0d58d;box-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}.btnPrimary:hover{filter:brightness(1.08);transform:translateY(-1px)}.btnGhost{background:rgba(255,255,255,.04);color:#e4ddc5;border:1px solid rgba(227,206,147,.2)}
+    .menuFooter{margin-top:20px;font-size:11px;color:#829079;letter-spacing:.12em;text-transform:uppercase}.menuFooter span{color:#d6be7a}
+    #toolbar{position:absolute;right:18px;bottom:18px;display:flex;gap:8px;pointer-events:auto}.mini{border:1px solid rgba(213,193,135,.22);background:rgba(16,22,13,.76);color:#f1e8ce;padding:9px 11px;border-radius:6px;cursor:pointer;font-weight:800;backdrop-filter:blur(12px)}
+    #death{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:rgba(8,11,7,.78);backdrop-filter:blur(9px);text-align:center}#death h2{font-family:Georgia,serif;font-size:50px;margin:0 0 10px;color:#d6b86c}#death p{color:#c6cdbd}
+    #victory{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(circle,rgba(121,145,67,.22),rgba(7,10,6,.94) 58%);backdrop-filter:blur(10px);text-align:center}#victory h2{font-family:Georgia,serif;font-size:clamp(50px,10vw,110px);margin:0;background:linear-gradient(180deg,#fff1bd,#b9954f);-webkit-background-clip:text;color:transparent}
+    @media(max-width:900px){.menuCard{margin-left:0}.controls{grid-template-columns:1fr 1fr}}@media(max-width:700px){.topbar{padding:10px}.glass{border-radius:8px}#stats{min-width:0}#objectives{display:none}.menuCard{padding:28px 24px}.lead{font-size:14px}}
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="hud">
+    <div class="topbar">
+      <div id="stats" class="glass">
+        <div class="row"><span>VIDA</span><span id="hpText">100</span><span style="margin-left:auto">💎 <span id="crystalText">0/3</span></span></div>
+        <div class="meter"><i id="hpFill"></i></div>
+      </div>
+      <div id="objectives" class="glass"><b>OBJETIVO</b><br><span id="objectiveText">Recoge 3 núcleos de energía.</span><br><span id="checkpointText">Checkpoint: Inicio</span></div>
+    </div>
+    <div id="bossHud"><h2>⚠ GUARDIÁN DE LA SELVA ⚠</h2><div id="bossBar"><div id="bossFill"></div></div></div>
+    <div id="crosshair"></div>
+    <div id="prompt"><span class="key">E</span><span id="promptText">Interactuar</span></div>
+    <div id="toast">MENSAJE</div>
+    <div id="toolbar">
+      <button class="mini" id="qualityBtn">ULTRA ✦</button>
+      <button class="mini" id="shotBtn">📸 4K</button>
+    </div>
+  </div>
+
+  <div id="menu">
+    <div class="menuCard">
+      <div class="eyebrow">THREE.JS · AVENTURA 3D</div>
+      <div class="chapter">Capítulo I · El templo perdido</div>
+      <h1><span class="grad">WILD<br>TEMPLE</span></h1>
+      <div class="lead">La selva ha reclamado un templo ancestral. Cruza las ruinas, reúne tres reliquias sagradas y abre la cámara donde despierta el Guardián. Movimiento fácil, primera persona y manos visibles.</div>
+      <div class="controls">
+        <div class="control"><b>WASD</b>Explorar</div>
+        <div class="control"><b>ESPACIO</b>Saltar</div>
+        <div class="control"><b>SHIFT</b>Correr</div>
+        <div class="control"><b>E / CLICK</b>Usar / atacar</div>
+      </div>
+      <div class="actions"><button id="startBtn" class="btn btnPrimary">COMENZAR AVENTURA</button><button id="howBtn" class="btn btnGhost">Objetivo: vencer al Guardián</button></div>
+      <div class="menuFooter">Zona actual: <span>Ruinas de K'ara</span> · Dificultad: Explorador</div>
+    </div>
+  </div>
+
+  <div id="death"><div><h2>HAS CAÍDO</h2><p>La selva te devuelve al último altar…</p></div></div>
+  <div id="victory"><div><div class="eyebrow">TEMPLO CONQUISTADO</div><h2>GUARDIÁN DERROTADO</h2><p>Has sobrevivido a las ruinas salvajes.</p><button id="restartBtn" class="btn btnPrimary">JUGAR OTRA VEZ</button></div></div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
